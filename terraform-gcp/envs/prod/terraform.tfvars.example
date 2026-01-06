@@ -1,0 +1,21 @@
+project_id = "my-gcp-project"
+region     = "europe-central2"
+zone       = "europe-central2-a"
+
+vpc_cidr    = "10.10.0.0/16"
+subnet_cidr = "10.10.0.0/20"
+
+machine_type_control  = "e2-medium"
+machine_type_app      = "e2-standard-2"
+machine_type_data     = "e2-standard-4"
+machine_type_loadgen  = "e2-standard-2"
+boot_disk_gb          = 20
+
+artifact_repo_name   = "containers"
+artifact_repo_format = "DOCKER"
+
+ssh_source_ip = "1.2.3.4/32"
+
+# Optional budget
+# billing_account = "000000-000000-000000"
+# budget_amount   = 300

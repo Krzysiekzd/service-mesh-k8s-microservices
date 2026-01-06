@@ -1,0 +1,11 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: postgres-no-sidecar
+  namespace: data
+spec:
+  host: postgres.data.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: DISABLE
+# (DestinationRule retaining DISABLE TLS for postgres if sidecar absent.)

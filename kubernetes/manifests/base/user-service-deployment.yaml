@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      nodeSelector:
+        role: app1
+      containers:
+        - name: user-service
+          image: europe-central2-docker.pkg.dev/ /containers/user-service:latest #🐸
+          ports:
+            - containerPort: 3000
+          env:
+            - name: SERVICE_PORT
+              value: "3000"
+            - name: POSTGRES_HOST
+              value: postgres.data.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: postgres-user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: postgres-password
+            - name: POSTGRES_DB_USERS
+              value: userdb
+            - name: DATABASE_URL
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres.data.svc.cluster.local:5432/userdb
+            - name: RABBITMQ_URL
+              value: amqp://rabbitmq.data.svc.cluster.local:5672
+            - name: RABBITMQ_PRODUCT_EXCHANGE
+              value: product.events
+            - name: RABBITMQ_ORDER_EXCHANGE
+              value: order.events
+            - name: RABBITMQ_PREFETCH
+              value: "10"
+            - name: RABBITMQ_RECONNECT_MS
+              value: "2000"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: jwt-secret
+            - name: JWT_EXPIRES_IN
+              value: "24h"
+            - name: NODE_ENV
+              value: production
+            - name: USER_SERVICE_ERROR_RATE
+              value: "0"
+          resources:
+            requests:
+              cpu: 300m
+              memory: 256Mi
+            limits:
+              cpu: 1200m
+              memory: 512Mi
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20

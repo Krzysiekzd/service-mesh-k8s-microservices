@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-service
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-service
+  template:
+    metadata:
+      labels:
+        app: product-service
+    spec:
+      nodeSelector:
+        role: app2
+      containers:
+        - name: product-service
+          image: europe-central2-docker.pkg.dev/ /containers/product-service:latest #🐸
+          ports:
+            - containerPort: 3000
+          env:
+            - name: SERVICE_PORT
+              value: "3000"
+            - name: MONGO_URI
+              value: mongodb://mongodb.data.svc.cluster.local:27017/product-db
+            - name: MONGODB_URL
+              value: mongodb://mongodb.data.svc.cluster.local:27017/product-db
+            - name: RABBITMQ_URL
+              value: amqp://rabbitmq.data.svc.cluster.local:5672
+            - name: RABBITMQ_PRODUCT_EXCHANGE
+              value: product.events
+            - name: RABBITMQ_ORDER_EXCHANGE
+              value: order.events
+            - name: RABBITMQ_PREFETCH
+              value: "10"
+            - name: RABBITMQ_RECONNECT_MS
+              value: "2000"
+            - name: NODE_ENV
+              value: production
+            - name: PRODUCT_SERVICE_ERROR_RATE
+              value: "0"
+          resources:
+            requests:
+              cpu: 300m
+              memory: 256Mi
+            limits:
+              cpu: 1500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20

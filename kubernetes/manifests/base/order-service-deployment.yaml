@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      nodeSelector:
+        role: app2
+      containers:
+        - name: order-service
+          image: europe-central2-docker.pkg.dev/ /containers/order-service:latest #🐸
+          ports:
+            - containerPort: 3000
+          env:
+            - name: SERVICE_PORT
+              value: "3000"
+            - name: POSTGRES_HOST
+              value: postgres.data.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: postgres-user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: postgres-password
+            - name: POSTGRES_DB_ORDERS
+              value: orders
+            - name: DATABASE_URL
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres.data.svc.cluster.local:5432/orders
+            - name: RABBITMQ_URL
+              value: amqp://rabbitmq.data.svc.cluster.local:5672
+            - name: RABBITMQ_PRODUCT_EXCHANGE
+              value: product.events
+            - name: RABBITMQ_ORDER_EXCHANGE
+              value: order.events
+            - name: RABBITMQ_PREFETCH
+              value: "10"
+            - name: RABBITMQ_RECONNECT_MS
+              value: "2000"
+            - name: NODE_ENV
+              value: production
+            - name: ORDER_SERVICE_ERROR_RATE
+              value: "1"
+          resources:
+            requests:
+              cpu: 150m
+              memory: 256Mi
+            limits:
+              cpu: 400m
+              memory: 512Mi
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20

@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-event-listener
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-event-listener
+  template:
+    metadata:
+      labels:
+        app: order-event-listener
+    spec:
+      nodeSelector:
+        role: app2
+      containers:
+        - name: order-event-listener
+          image: europe-central2-docker.pkg.dev/ /containers/order-event-listener:latest #🐸
+          env:
+            - name: RABBITMQ_URL
+              value: amqp://rabbitmq.data.svc.cluster.local:5672
+            - name: RABBITMQ_PRODUCT_EXCHANGE
+              value: product.events
+            - name: RABBITMQ_ORDER_EXCHANGE
+              value: order.events
+            - name: RABBITMQ_PREFETCH
+              value: "10"
+            - name: RABBITMQ_RECONNECT_MS
+              value: "2000"
+            - name: NODE_ENV
+              value: production
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          livenessProbe:
+            exec:
+              command: ["/bin/sh","-c","echo ok"]
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          readinessProbe:
+            exec:
+              command: ["/bin/sh","-c","echo ready"]
+            initialDelaySeconds: 10
+            periodSeconds: 20

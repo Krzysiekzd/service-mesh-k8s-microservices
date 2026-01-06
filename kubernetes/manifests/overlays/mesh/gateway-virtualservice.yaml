@@ -1,0 +1,36 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: api-gateway-gw
+  namespace: app
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: api-gateway-route
+  namespace: app
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - api-gateway-gw
+  http:
+    - retries:
+        attempts: 5
+        perTryTimeout: 1200ms
+        retryOn: gateway-error,connect-failure,refused-stream,503
+      route:
+        - destination:
+            host: api-gateway.app.svc.cluster.local
+            port:
+              number: 3000
